@@ -11,6 +11,7 @@ SG_ID="$(aws ec2 describe-security-groups --filters Name=group-name,Values=capst
 if [ "$SG_ID" = "None" ]; then
   SG_ID="$(aws ec2 create-security-group --group-name capstone-test-open-ssh --description 'Capstone test SG - intentionally non-compliant' --vpc-id "$VPC_ID" --tag-specifications 'ResourceType=security-group,Tags=[{Key=capstone-scope,Value=week8},{Key=Name,Value=capstone-test-open-ssh}]' --query GroupId --output text)"
 fi
+BEFORE="$(aws stepfunctions list-executions --state-machine-arn "$SM_ARN" --query 'length(executions)' --output text)"
 log "1. Opening SSH (22) to 0.0.0.0/0 on $SG_ID"
 aws ec2 authorize-security-group-ingress --group-id "$SG_ID" --protocol tcp --port 22 --cidr 0.0.0.0/0 >/dev/null 2>&1 || true
 aws ec2 describe-security-groups --group-ids "$SG_ID" --query 'SecurityGroups[0].IpPermissions' --output table
@@ -27,9 +28,10 @@ done
 
 log "3. Waiting for the Step Functions remediation execution"
 for i in $(seq 1 30); do
+  NOW="$(aws stepfunctions list-executions --state-machine-arn "$SM_ARN" --query 'length(executions)' --output text)"
   EXEC="$(aws stepfunctions list-executions --state-machine-arn "$SM_ARN" --max-results 1 --query 'executions[0].[executionArn,status]' --output text)"
   echo "  [$(date +%T)] latest execution: $EXEC"
-  echo "$EXEC" | grep -Eq 'SUCCEEDED|FAILED' && break
+  [ "$NOW" -gt "$BEFORE" ] && echo "$EXEC" | grep -Eq 'SUCCEEDED|FAILED' && break
   sleep 10
 done
 
