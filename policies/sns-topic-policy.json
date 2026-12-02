@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "OwnerFullAccess", "Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::${ACCOUNT_ID}:root"},
+     "Action": ["SNS:Publish", "SNS:Subscribe", "SNS:GetTopicAttributes", "SNS:SetTopicAttributes", "SNS:ListSubscriptionsByTopic", "SNS:DeleteTopic"],
+     "Resource": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts"},
+    {"Sid": "AllowEventBridgeAndCloudWatch", "Effect": "Allow",
+     "Principal": {"Service": ["events.amazonaws.com", "cloudwatch.amazonaws.com"]},
+     "Action": "SNS:Publish", "Resource": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts",
+     "Condition": {"StringEquals": {"AWS:SourceAccount": "${ACCOUNT_ID}"}}}
+  ]
+}

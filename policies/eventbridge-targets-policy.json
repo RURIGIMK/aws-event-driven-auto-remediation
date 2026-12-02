@@ -1,0 +1,9 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "StartRemediationWorkflow", "Effect": "Allow", "Action": "states:StartExecution",
+     "Resource": "arn:aws:states:${REGION}:${ACCOUNT_ID}:stateMachine:CapstoneAutoRemediation"},
+    {"Sid": "StreamEvents", "Effect": "Allow", "Action": ["kinesis:PutRecord", "kinesis:PutRecords"],
+     "Resource": "arn:aws:kinesis:${REGION}:${ACCOUNT_ID}:stream/capstone-event-stream"}
+  ]
+}

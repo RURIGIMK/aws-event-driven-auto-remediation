@@ -1,0 +1,8 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "AllowConfigRuleToSend", "Effect": "Allow", "Principal": {"Service": "events.amazonaws.com"},
+     "Action": "sqs:SendMessage", "Resource": "arn:aws:sqs:${REGION}:${ACCOUNT_ID}:${QUEUE}",
+     "Condition": {"ArnEquals": {"aws:SourceArn": "arn:aws:events:${REGION}:${ACCOUNT_ID}:rule/ConfigNonCompliantRule"}}}
+  ]
+}

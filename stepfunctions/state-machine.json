@@ -1,0 +1,103 @@
+{
+  "Comment": "Auto-remediate security groups that allow SSH (22) from 0.0.0.0/0",
+  "StartAt": "Evaluate",
+  "States": {
+    "Evaluate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:CapstoneEvaluator",
+        "Payload.$": "$"
+      },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.evaluation",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
+      "Next": "NeedsRemediation"
+    },
+    "NeedsRemediation": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.evaluation.result.remediate", "BooleanEquals": true, "Next": "Remediate" },
+        { "Variable": "$.evaluation.result.status", "StringEquals": "INVALID_EVENT", "Next": "NotifyFailure" }
+      ],
+      "Default": "NoActionNeeded"
+    },
+    "Remediate": {
+      "Type": "Task",
+      "Comment": "Systems Manager Automation revokes the 0.0.0.0/0 rule on port 22",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:startAutomationExecution",
+      "Parameters": {
+        "DocumentName": "AWS-DisableIncomingSSHOnPort22",
+        "Parameters": {
+          "SecurityGroupIds.$": "States.Array($.evaluation.result.resourceId)",
+          "AutomationAssumeRole": ["arn:aws:iam::${ACCOUNT_ID}:role/capstone-ssm-automation-role"]
+        }
+      },
+      "ResultPath": "$.automation",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
+      "Next": "WaitForAutomation"
+    },
+    "WaitForAutomation": { "Type": "Wait", "Seconds": 10, "Next": "CheckAutomation" },
+    "CheckAutomation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getAutomationExecution",
+      "Parameters": { "AutomationExecutionId.$": "$.automation.AutomationExecutionId" },
+      "ResultSelector": { "status.$": "$.AutomationExecution.AutomationExecutionStatus" },
+      "ResultPath": "$.automationStatus",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
+      "Next": "AutomationFinished"
+    },
+    "AutomationFinished": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.automationStatus.status", "StringEquals": "Success", "Next": "NotifySuccess" },
+        {
+          "Or": [
+            { "Variable": "$.automationStatus.status", "StringEquals": "InProgress" },
+            { "Variable": "$.automationStatus.status", "StringEquals": "Pending" },
+            { "Variable": "$.automationStatus.status", "StringEquals": "Waiting" }
+          ],
+          "Next": "WaitForAutomation"
+        }
+      ],
+      "Default": "NotifyFailure"
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts",
+        "Subject": "[REMEDIATED] Open SSH closed on security group",
+        "Message.$": "States.Format('Security group {} allowed SSH from 0.0.0.0/0 (rule {}). It was remediated automatically by SSM Automation execution {}.', $.evaluation.result.resourceId, $.evaluation.result.configRuleName, $.automation.AutomationExecutionId)"
+      },
+      "ResultPath": null,
+      "Next": "RemediationSucceeded"
+    },
+    "RemediationSucceeded": { "Type": "Succeed" },
+    "NoActionNeeded": { "Type": "Succeed" },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts",
+        "Subject": "[FAILED] Auto-remediation workflow failed",
+        "Message.$": "States.JsonToString($)"
+      },
+      "ResultPath": null,
+      "Next": "RemediationFailed"
+    },
+    "RemediationFailed": {
+      "Type": "Fail",
+      "Error": "RemediationFailed",
+      "Cause": "Evaluation or remediation failed - see SNS alert and execution history"
+    }
+  }
+}
