@@ -1,19 +1,57 @@
 {
   "Version": "2012-10-17",
   "Statement": [
-    {"Sid": "InvokeEvaluator", "Effect": "Allow", "Action": "lambda:InvokeFunction",
-     "Resource": ["arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:CapstoneEvaluator", "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:CapstoneEvaluator:*"]},
-    {"Sid": "StartRemediation", "Effect": "Allow", "Action": "ssm:StartAutomationExecution",
-     "Resource": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-definition/AWS-DisableIncomingSSHOnPort22:*"},
-    {"Sid": "TrackRemediation", "Effect": "Allow", "Action": "ssm:GetAutomationExecution",
-     "Resource": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-execution/*"},
-    {"Sid": "PassAutomationRole", "Effect": "Allow", "Action": "iam:PassRole",
-     "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/capstone-ssm-automation-role",
-     "Condition": {"StringEquals": {"iam:PassedToService": "ssm.amazonaws.com"}}},
-    {"Sid": "Notify", "Effect": "Allow", "Action": "sns:Publish",
-     "Resource": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts"},
-    {"Sid": "XRay", "Effect": "Allow",
-     "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"],
-     "Resource": "*"}
+    {
+      "Sid": "InvokeEvaluator",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": [
+        "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:CapstoneEvaluator",
+        "arn:aws:lambda:${REGION}:${ACCOUNT_ID}:function:CapstoneEvaluator:*"
+      ]
+    },
+    {
+      "Sid": "StartRemediation",
+      "Effect": "Allow",
+      "Action": "ssm:StartAutomationExecution",
+      "Resource": [
+        "arn:aws:ssm:${REGION}::document/AWS-DisableIncomingSSHOnPort22",
+        "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-definition/AWS-DisableIncomingSSHOnPort22:*"
+      ]
+    },
+    {
+      "Sid": "TrackRemediation",
+      "Effect": "Allow",
+      "Action": "ssm:GetAutomationExecution",
+      "Resource": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-execution/*"
+    },
+    {
+      "Sid": "PassAutomationRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/capstone-ssm-automation-role",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ssm.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "Notify",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:capstone-alerts"
+    },
+    {
+      "Sid": "XRay",
+      "Effect": "Allow",
+      "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords",
+        "xray:GetSamplingRules",
+        "xray:GetSamplingTargets"
+      ],
+      "Resource": "*"
+    }
   ]
 }
