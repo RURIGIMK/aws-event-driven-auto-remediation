@@ -1,0 +1,23 @@
+# Week 9 - Scenario 3 (CI/CD abuse attempt).
+# This repo is NOT trusted by GitHubActionsDeployRole. The OIDC token it presents has
+# sub=repo:RURIGIMK/aws-event-driven-auto-remediation:..., so STS must refuse it.
+name: oidc-abuse-test
+on:
+  push:
+    branches: [oidc-abuse-test]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  try-to-deploy-from-unauthorized-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Attempt to assume the production deploy role from an untrusted repository
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::284443068612:role/GitHubActionsDeployRole
+          role-session-name: abuse-attempt
+          aws-region: us-east-1
+      - name: This step must never run
+        run: aws sts get-caller-identity
