@@ -16,7 +16,8 @@
       "Action": "ssm:StartAutomationExecution",
       "Resource": [
         "arn:aws:ssm:${REGION}::document/AWS-DisableIncomingSSHOnPort22",
-        "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-definition/AWS-DisableIncomingSSHOnPort22:*"
+        "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-definition/AWS-DisableIncomingSSHOnPort22:*",
+        "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:automation-execution/*"
       ]
     },
     {
