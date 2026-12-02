@@ -47,7 +47,7 @@ log "Step 2 - Config managed rule restricted-ssh (INCOMING_SSH_DISABLED)"
 aws configservice put-config-rule --config-rule '{
   "ConfigRuleName": "restricted-ssh",
   "Description": "Security groups must not allow SSH (22) from 0.0.0.0/0",
-  "Scope": {"ComplianceResourceTypes": ["AWS::EC2::SecurityGroup"]},
+  "Scope": {"ComplianceResourceTypes": ["AWS::EC2::SecurityGroup"], "TagKey": "capstone-scope", "TagValue": "week8"},
   "Source": {"Owner": "AWS", "SourceIdentifier": "INCOMING_SSH_DISABLED"}
 }'
 

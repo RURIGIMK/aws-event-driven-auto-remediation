@@ -9,7 +9,7 @@ log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 VPC_ID="$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)"
 SG_ID="$(aws ec2 describe-security-groups --filters Name=group-name,Values=capstone-test-open-ssh Name=vpc-id,Values="$VPC_ID" --query 'SecurityGroups[0].GroupId' --output text)"
 if [ "$SG_ID" = "None" ]; then
-  SG_ID="$(aws ec2 create-security-group --group-name capstone-test-open-ssh --description 'Capstone test SG - intentionally non-compliant' --vpc-id "$VPC_ID" --query GroupId --output text)"
+  SG_ID="$(aws ec2 create-security-group --group-name capstone-test-open-ssh --description 'Capstone test SG - intentionally non-compliant' --vpc-id "$VPC_ID" --tag-specifications 'ResourceType=security-group,Tags=[{Key=capstone-scope,Value=week8},{Key=Name,Value=capstone-test-open-ssh}]' --query GroupId --output text)"
 fi
 log "1. Opening SSH (22) to 0.0.0.0/0 on $SG_ID"
 aws ec2 authorize-security-group-ingress --group-id "$SG_ID" --protocol tcp --port 22 --cidr 0.0.0.0/0 >/dev/null 2>&1 || true
